@@ -167,7 +167,7 @@ footer{padding:5px 18px;font-size:11px;color:var(--muted);border-top:1px solid v
 
 <script src="backend.js"></script>
 <script>
-window.VER="v46";
+window.VER="v47";
 window.LAST={};
 window.SAFE={
  async save(db,path,payload){
@@ -363,7 +363,10 @@ document.querySelectorAll(".ev-view").forEach(async V=>{
       cols.appendChild(col)});
   }
   const xp=V.querySelector(".xp");xp.onclick=()=>showExport(E);
-  eb.onclick=()=>{editing=!editing;eb.textContent=editing?"✓ Xong":"✏️ Sửa lịch";render();if(!editing&&V.id=="full")syncFrl()};
+  let PAIRS=[];eb.onclick=()=>{editing=!editing;eb.textContent=editing?"✓ Xong":"✏️ Sửa lịch";
+    if(V.id=="full"&&editing){const N=REG.nckh;PAIRS=N&&N.E?N.E.items.map(e=>[e,bestFor(e)]).filter(p=>p[1]):[]}
+    render();
+    if(!editing&&V.id=="full"){const N=REG.nckh;let c=0;PAIRS.forEach(([e,x])=>{if(N&&N.E&&N.E.items.includes(e)&&E.items.includes(x)&&(e.tt!=x.tt||e.tm!=x.tm||(e.mt||"")!=(x.mt||""))){e.tt=x.tt;e.tm=x.tm;e.mt=x.mt||"";c++}});PAIRS=[];if(c){N.render();N.save()}syncFrl()}};
   const to=setTimeout(()=>{if(!ready){st.textContent="Không tải được dữ liệu";cols.innerHTML="<div style=\"padding:30px 20px;text-align:center;font-size:14px;color:#16325c;line-height:1.6\"><b>Chưa tải được lịch.</b><br>Kiểm tra mạng rồi tải lại trang.</div>"}},10000);
   db=window.mkDb();
   if(!db){clearTimeout(to);st.textContent="Cần đăng nhập claude.ai để xem";cols.innerHTML="<div style=\"padding:40px 20px;text-align:center;font-size:15px;color:#16325c\"><b>Cần đăng nhập claude.ai để xem lịch.</b><br>Đăng nhập (tài khoản miễn phí cũng được) rồi mở lại link này.<br>Đã đăng nhập mà vẫn thấy dòng này trên <b>Safari</b>: tắt <i>Ngăn theo dõi chéo trang</i> trong Cài đặt Safari, hoặc dùng Chrome.</div>";return}
