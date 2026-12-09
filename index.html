@@ -167,7 +167,7 @@ footer{padding:5px 18px;font-size:11px;color:var(--muted);border-top:1px solid v
 
 <script src="backend.js"></script>
 <script>
-window.VER="v45";
+window.VER="v46";
 window.LAST={};
 window.SAFE={
  async save(db,path,payload){
@@ -191,6 +191,7 @@ function render(){
   document.body.classList.toggle("editing",editing);
   document.querySelectorAll("[data-f]").forEach(e=>{e.textContent=S[e.dataset.f]||"";e.removeAttribute("contenteditable");ed(e);
     e.oninput=()=>{S[e.dataset.f]=e.textContent;save()}});
+  if(!editing){const R0=window.REG,wk=document.querySelector('[data-f="week"]');const W=(R0&&(R0.full&&R0.full.E&&R0.full.E.week||R0.nckh&&R0.nckh.E&&R0.nckh.E.week));if(W)wk.textContent=W}
   if(!editing){const R=window.REG,h=document.querySelector('[data-f="highlight"]');
     if(R&&R.nckh&&R.nckh.E){const DN=["T2","T3","T4","T5","T6","T7","CN"];
       const a=R.nckh.E.items.filter(x=>x.k=="frl").sort((x,y)=>x.d-y.d||x.tm.localeCompare(y.tm)).map(x=>{const pl=(x.mt||"").split(" · ").pop();let t=x.tt.replace(/\s+-\s+Prof\..*$/,"");if(t.length>55)t=t.slice(0,53)+"…";return DN[x.d]+" "+x.tm.slice(0,5)+" "+t+(pl&&!/^Chủ trì/.test(pl)?" ("+pl+")":"")});
@@ -281,9 +282,9 @@ const bestFor=e=>{const F=REG.full&&REG.full.E;if(!F)return null;const c=F.items
   let b=null,bv=.5;c.forEach(x=>{const v=OV(e.tt,x.tt)+(OV(e.mt||"",x.mt||"")*.01);if(v>=bv){bv=v;b=x}});return b};
 const isImp=it=>it.k=="frl"||!!(REG.nckh&&REG.nckh.E&&REG.nckh.E.items.some(e=>bestFor(e)===it));
 const hasImp=it=>!!(REG.nckh&&REG.nckh.E&&REG.nckh.E.items.some(e=>bestFor(e)===it));
-const syncFrl=()=>{const N=REG.nckh,F=REG.full;if(!N||!N.E||!F||!F.E)return;let n=0;
+const syncFrl=(sv=true)=>{const N=REG.nckh,F=REG.full;if(!N||!N.E||!F||!F.E)return;let n=0;
   F.E.items.forEach(it=>{if(it.k=="frl"&&it.tt&&!hasImp(it)){N.E.items.push({d:it.d,tm:it.tm,tt:it.tt,mt:it.mt||"",k:"frl",...(it.nw?{nw:true}:{}),...(it.ch?{ch:it.ch}:{})});n++}});
-  if(n){N.render();N.save()}};
+  if(n){N.render();if(sv)N.save();window.LAB&&window.LAB.render()}};
 const togImp=it=>{const N=REG.nckh,F=REG.full;if(!N||!N.E)return;
   const m=N.E.items.filter(e=>bestFor(e)===it);
   const rm=()=>m.forEach(e=>N.E.items.splice(N.E.items.indexOf(e),1));
@@ -326,7 +327,7 @@ document.querySelectorAll(".ev-view").forEach(async V=>{
    <div class="bar"><span class="st">Đang tải…</span><button class="btn ghost xp" hidden>📋 Xuất / Copy</button><button class="btn ghost eb" hidden>✏️ Sửa lịch</button></div>
    <div class="cols"></div>`;
   V.querySelector(".kicker").textContent=V.dataset.kicker;
-  V.querySelector(".hint").textContent=V.id=="full"?"Bấm vào lịch: 1 lần = quan trọng · 2 lần = ★ FRL · 3 lần = bỏ":"Bấm vào lịch để chọn người tham dự";
+  V.querySelector(".hint").textContent=!window.OWN?"🔑 Bấm “Nhập mã Lab để sửa” ở góc trên để chọn lịch / tick tham dự":V.id=="full"?"Bấm vào lịch: 1 lần = quan trọng · 2 lần = ★ FRL · 3 lần = bỏ":"Bấm vào lịch để chọn người tham dự";
   const st=V.querySelector(".st"),eb=V.querySelector(".eb"),cols=V.querySelector(".cols");
   const ed=e=>{if(editing)e.contentEditable="true";return e};
   function save(){if(!db||!ready)return;st.textContent="Đang lưu…";clearTimeout(timer);
@@ -375,7 +376,7 @@ document.querySelectorAll(".ev-view").forEach(async V=>{
     const base=window.VER+" · Cập nhật: "+new Date(snap.data().at||Date.now()).toLocaleString("vi-VN");st.textContent=base;window.SAFE.who(snap.data().by).then(n=>{if(n&&st.textContent==base)st.textContent=base+" bởi "+n});
     if(editing&&E)return;window.LAST[V.dataset.doc]=snap.data().at||0;
     try{const D=snap.data();E=D.json?JSON.parse(D.json):{title:D.title,week:D.week,days:D.days.map(x=>[x.n,x.dt]),items:D.items.map(x=>({...x}))}}catch(e){return}
-    applyFlags(E);REG[V.id]={get E(){return E},render,save};render();if(V.id=="nckh"&&REG.full)REG.full.render();if(V.id=="full"&&REG.nckh)REG.nckh.render();if(V.id=="nckh"&&window.LAB)window.LAB.render()},()=>{clearTimeout(to);st.textContent="Không đọc được dữ liệu"});
+    applyFlags(E);REG[V.id]={get E(){return E},render,save};render();if(V.id=="nckh"&&REG.full)REG.full.render();if(V.id=="full"&&REG.nckh)REG.nckh.render();if(V.id=="nckh"&&window.LAB)window.LAB.render();if(REG.nckh&&REG.full&&!editing)syncFrl(!!window.OWN)},()=>{clearTimeout(to);st.textContent="Không đọc được dữ liệu"});
 });
 })();
 </script>
