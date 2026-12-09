@@ -167,7 +167,7 @@ footer{padding:5px 18px;font-size:11px;color:var(--muted);border-top:1px solid v
 
 <script src="backend.js"></script>
 <script>
-window.VER="v43";
+window.VER="v45";
 window.LAST={};
 window.SAFE={
  async save(db,path,payload){
@@ -287,9 +287,10 @@ const syncFrl=()=>{const N=REG.nckh,F=REG.full;if(!N||!N.E||!F||!F.E)return;let 
 const togImp=it=>{const N=REG.nckh,F=REG.full;if(!N||!N.E)return;
   const m=N.E.items.filter(e=>bestFor(e)===it);
   const rm=()=>m.forEach(e=>N.E.items.splice(N.E.items.indexOf(e),1));
-  if(it.k=="frl"&&it.k0!==undefined){it.k=it.k0;delete it.k0;rm()}
-  else if(m.length){it.k0=it.k||"";it.k="frl";m.forEach(e=>{e.k="frl"})}
-  else N.E.items.push({d:it.d,tm:it.tm,tt:it.tt,mt:it.mt||"",k:it.k||"nc",...(it.nw?{nw:true}:{}),...(it.ch?{ch:it.ch}:{})});
+  if(!m.length){if(it.k=="frl"&&it.k0===undefined)it.k="";
+    N.E.items.push({d:it.d,tm:it.tm,tt:it.tt,mt:it.mt||"",k:it.k||"nc",...(it.nw?{nw:true}:{}),...(it.ch?{ch:it.ch}:{})})}
+  else if(it.k!="frl"){it.k0=it.k||"";it.k="frl";m.forEach(e=>{e.k="frl"})}
+  else{it.k=it.k0||"";delete it.k0;rm()}
   N.render();N.save();if(F){F.save();F.render()}window.LAB&&window.LAB.render()};
 const exText=E=>{const y=(E.week.match(/\d{4}/)||[""])[0];const out=[];
   E.days.forEach((dd,di)=>{const its=E.items.filter(x=>x.d==di).sort((a,b)=>a.tm.localeCompare(b.tm));if(!its.length)return;
@@ -356,7 +357,7 @@ document.querySelectorAll(".ev-view").forEach(async V=>{
         t.oninput=()=>{it.tm=t.textContent;save()};tt.oninput=()=>{it.tt=tt.textContent;save()};mt.oninput=()=>{it.mt=mt.textContent;save()};
         tt.dataset.ph="Tên lịch";mt.dataset.ph="Chủ trì · Địa điểm";
         if(V.id=="nckh"&&!editing&&window.OWN){e.classList.add("pick");e.title="Bấm để chọn người tham dự";e.onclick=()=>pickAtt(it,()=>{save();render();window.LAB&&window.LAB.render()})}
-        if(V.id=="full"&&!editing&&window.OWN&&(it.k!="frl"||it.k0!==undefined||!hasImp(it))){e.classList.add("pick");e.title=(it.k=="frl"&&it.k0===undefined)?"Bấm để thêm vào Lịch tuần quan trọng":it.k0!==undefined?"Bấm để bỏ, trở lại gạch ngang":isImp(it)?"Bấm lần nữa để gắn ★ FRL":"Bấm để thêm vào Lịch tuần quan trọng";e.onclick=()=>togImp(it)}
+        if(V.id=="full"&&!editing&&window.OWN){e.classList.add("pick");e.title=!hasImp(it)?"Bấm để thêm vào Lịch tuần quan trọng":it.k=="frl"?"Bấm để bỏ, trở lại gạch ngang":isImp(it)?"Bấm lần nữa để gắn ★ FRL":"Bấm để thêm vào Lịch tuần quan trọng";e.onclick=()=>togImp(it)}
         e.append(tm,tt,mt);if(it.ch&&it.nw)e.appendChild(mk("div","mt chg",it.ch));if(V.id=="nckh"&&it.att&&it.att.length){const a=mk("div","attl");a.appendChild(mk("b",null,"Tham dự:"));it.att.forEach(n=>a.appendChild(mk("div",null,n)));e.appendChild(a)}L.appendChild(e)});
       if(editing){const a=mk("button","nadd","+ thêm lịch");a.onclick=()=>{E.items.push({d:di,tm:"00:00–00:00",tt:"",mt:"",k:""});save();render()};L.appendChild(a)}
       cols.appendChild(col)});
