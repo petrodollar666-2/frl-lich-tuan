@@ -1,5 +1,7 @@
 # FRL Lịch tuần — bản không cần đăng nhập (GitHub Pages + Google Sheet)
 
+**Đang chạy:** https://petrodollar666-2.github.io/frl-lich-tuan/ · repo `petrodollar666-2/frl-lich-tuan` · Apps Script project `1bz9oAP08O7HsH3ZpVKS7A30gCpANo8LHwElp-wwrbCwEXrLOTVzRXjOY` (standalone, đọc Sheet qua SHEET_ID). Cập nhật trang: sửa file rồi `git commit` + `git push` trong thư mục này.
+
 Bản này thay cho artifact Claude (artifact cũ vẫn giữ để dự phòng). Ai có link đều **xem** được. Muốn **sửa / tick người tham dự / bấm chọn lịch quan trọng** thì nhập **mã Lab** một lần trên mỗi máy.
 
 ## Các file
