@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lịch NCKH tuần</title>
+<meta name="x-desc" content="Lịch làm việc tuần của một lab nghiên cứu, dạng bảng người theo ngày với hai buổi sáng và chiều, gọn trong một màn hình. Mỗi hoạt động là một thẻ màu: xanh tại Lab, vàng làm việc ngoài Lab, xám nghỉ phép. Chủ trang bật chế độ sửa để thêm, đổi màu, xoá thẻ; dữ liệu lưu chung cho mọi người xem.">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gọn, rõ, như bảng phân ca dán tường
+   IDEA: bảng trực tuần của lab
+   PICTURE: lưới người × ngày, thẻ màu theo nơi làm việc
+   COLOUR/TYPE: xanh đậm FRL, xanh lá / vàng / xám; Be Vietnam Pro
+   LAYOUT: full ngang, vừa một màn hình */
+:root{--ink:#1b2433;--muted:#6b7588;--line:#e6e9f0;--bg:#fff;--navy:#16325c;--accent:#f2a93b;
+  --c1:#12a37f;--c1b:#e3f7f0;--c2:#e09a1f;--c2b:#fff4dc;--c3:#8b93a5;--c3b:#eef0f4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.3 "Be Vietnam Pro",system-ui,sans-serif}
+header{background:linear-gradient(120deg,#16325c,#244f8f 60%,#2f6fed);color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+h1{margin:0;font-size:22px;font-weight:800;white-space:nowrap}
+h1 .wk{color:var(--accent)}
+.kicker{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:600;width:100%}
+.hl{flex:1;font-size:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:999px}
+.hl b{color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 18px;border-bottom:1px solid var(--line)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px}
+.tag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.t1{background:var(--c1b);color:var(--c1)}.t2{background:var(--c2b);color:var(--c2)}.t3{background:var(--c3b);color:#5d6578}
+.st{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.btn{border:0;border-radius:8px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;background:var(--navy);color:#fff;min-height:30px}
+.btn.ghost{background:#eef1f7;color:var(--navy)}
+.wrap{overflow-x:auto}
+.grid{display:grid;grid-template-columns:150px repeat(5,minmax(130px,1fr));min-width:820px}
+.dh{padding:5px;text-align:center;border-bottom:2px solid var(--line);border-left:1px solid var(--line);background:#fafbfd}
+.dh b{color:var(--navy);font-size:13px}.dh span{color:var(--muted);font-size:11px;margin-left:4px}
+.zone{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:4px 12px;border-bottom:1px solid var(--line);background:#fcfcfe}
+.zone .zt{font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:2px 10px;border-radius:6px}
+.hd .zt{background:var(--accent);color:#3d2a07}.ra .zt{background:var(--navy);color:#fff}.ad .zt{display:none}
+.zone .zs{font-size:11px;color:var(--muted)}
+.zone .btn{margin-left:auto;padding:2px 10px;min-height:22px;font-size:11px}
+.ad:not(.editing){min-height:6px;padding:0}
+.person{border-bottom:1px solid var(--line);padding:5px 10px;position:relative}
+.nm{font-weight:700;font-size:13px}.rl{font-size:11px;color:var(--muted)}.rl:empty{display:none}
+.day{border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 4px;display:grid;gap:3px}
+.slot{display:flex;gap:3px;flex-wrap:wrap;min-height:20px}
+.ev{flex:1 1 100%;border-radius:6px;padding:2px 6px;border-left:3px solid;position:relative;font-size:11.5px;display:flex;gap:6px;align-items:baseline}
+.ev.k1{background:var(--c1b);border-color:var(--c1)}.ev.k2{background:var(--c2b);border-color:var(--c2)}.ev.k3{background:var(--c3b);border-color:var(--c3)}
+.ev.k3 .ti{color:#5d6578}
+.ti{font-weight:600;outline:none}.nt{font-size:10.5px;color:#5a6478;outline:none}.nt:empty{display:none}
+.editing .nt:empty{display:inline}
+.tools{position:absolute;top:-8px;right:2px;display:none;gap:3px;background:#fff;padding:2px 4px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:2}
+.editing .ev:hover .tools,.editing .ev:focus-within .tools{display:flex}
+.tools button{border:0;width:14px;height:14px;border-radius:50%;cursor:pointer;padding:0}
+.tools .x{background:none;color:#999;font-size:11px;width:auto}
+.add{display:none;border:1px dashed #cfd5e2;background:none;border-radius:6px;color:#9aa2b2;font:inherit;font-size:11px;cursor:pointer;padding:0 6px}
+.editing .add{display:block}
+.delp{display:none;position:absolute;top:4px;right:4px;border:0;background:none;color:#aaa;cursor:pointer}
+.editing .person:hover .delp{display:block}
+.zone .btn{display:none}.editing .zone .btn{display:inline-block}
+.editing [contenteditable]:empty:before{content:attr(data-ph);color:#a5adbd;font-weight:400}
+.editing [contenteditable]:hover{background:rgba(47,111,237,.06)}
+.editing header [contenteditable]{outline:1px dashed rgba(255,255,255,.6);outline-offset:2px;border-radius:4px;cursor:text}
+.editing header [contenteditable]:focus{outline:2px solid var(--accent)}
+footer{padding:5px 18px;font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;padding:6px 12px 0;background:#0f2445}
+.tabs a{padding:7px 16px;border-radius:8px 8px 0 0;color:#c7d3ea;text-decoration:none;font-weight:700;font-size:13px}
+.tabs a.on{background:#16325c;color:#fff;box-shadow:inset 0 -3px 0 var(--accent)}
+.view{display:none}.view.on{display:block}
+.ev-view{background:#f4f6fb;min-height:100vh}
+.ev-view .legend{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.ev-view .legend .tag{background:rgba(255,255,255,.15);color:#fff}
+.ev-view .lab{background:var(--accent)!important;color:#3d2a07!important}
+.ev-view .k1{background:#e8f0ff;color:#2f6fed}.ev-view .k3{background:#e3f7f0;color:#12a37f}.ev-view .k4{background:#fff0e4;color:#e0752d}
+.ev-view .cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:12px 14px}
+.ev-view .nday{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(22,50,92,.06);overflow:hidden}
+.ev-view .ndh{padding:8px 12px;border-bottom:2px solid var(--line);display:flex;align-items:baseline;gap:6px}
+.ev-view .ndh b{font-size:15px;color:var(--navy)}.ev-view .ndh span{color:var(--muted);font-size:12px}
+.ev-view .nlist{padding:8px;display:flex;flex-direction:column;gap:7px}
+.ev-view .nev{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff}
+.ev-view .tm{font-weight:800;font-size:12.5px;color:var(--navy);white-space:nowrap;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ev-view .tt{font-weight:600;margin:3px 0 2px}.ev-view .mt{font-size:11.5px;color:var(--muted)}
+.ev-view .nev.frl{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.ev-view .nev.frl .tm{color:var(--accent)}.ev-view .nev.frl .mt{color:#c7d3ea}
+.ev-view footer{border:0;padding:0 22px 14px}
+@media(max-width:900px){.ev-view .cols{grid-template-columns:1fr}}
+.ev-view .bar{background:#fff}
+.ev-view .none{color:var(--muted);font-size:12px;padding:4px}
+.ev-view .tw{display:flex;gap:4px}.ev-view .csel{font:inherit;font-size:11px;border-radius:6px;border:1px solid var(--line);max-width:110px}
+.ev-view .xb{border:0;background:#fff;color:#999;border-radius:6px;cursor:pointer}
+.ev-view .nadd{border:1px dashed #cfd5e2;background:none;border-radius:8px;color:#8a93a5;font:inherit;font-size:12px;cursor:pointer;padding:5px}
+.ev-view.editing [contenteditable]{outline:1px dashed #b9c3d6;outline-offset:1px;border-radius:3px}
+.ev-view.editing header [contenteditable]{outline-color:rgba(255,255,255,.6)}
+.ev-view.editing [contenteditable]:empty:before{content:attr(data-ph);color:#a5adbd}
+.ev-view .tm{flex-wrap:wrap}
+#full .cols{gap:6px;padding:10px}
+.ev-view .nev.pick{cursor:pointer}.ev-view .nev.pick:hover{box-shadow:0 0 0 2px #2f6fed}
+.ev-view .nev.imp:not(.frl):not(.nw){border:2px solid #2f6fed;background:#f3f7ff}
+.ev-view .nev.frl.nw,.ev-view .nev.frl.nw .tt,.ev-view .nev.frl.nw .tm,.ev-view .nev.frl.nw .tm span{color:#1b2433}.ev-view .nev.frl.nw .mt{color:#5b6475}
+.ev-view .nev.dim{opacity:.55}.ev-view .nev.dim .tt{text-decoration:line-through;text-decoration-color:#8b93a5}
+.ev-view .nev.nw{box-shadow:0 0 0 2px #e5484d;background:#fff5f5}.ev-view .nev.nw.dim{opacity:.7;background:#fff;box-shadow:0 0 0 1px #f0a3a5}
+.ev-view .chg{color:#c2410c!important;font-weight:600}
+.ev-view .nwb{background:#e5484d;color:#fff}.ev-view .nwl{font-size:11px;font-weight:600;display:flex;align-items:center;gap:2px}
+.ev-view .legend .nwl2{background:#e5484d;color:#fff}#full .nev{padding:5px 7px}#full .tt{font-size:12px}
+
+/* điện thoại — chỉ áp dụng khi màn hẹp, bản web giữ nguyên */
+@media(max-width:700px){
+ html,body{font-size:14px}
+ .tabs{overflow-x:auto;flex-wrap:nowrap;padding:6px 6px 0;scrollbar-width:none}
+ .tabs a{white-space:nowrap;padding:8px 12px;font-size:13px;flex:0 0 auto}
+ header{padding:10px 12px}
+ h1{font-size:19px;white-space:normal}
+ .hl{flex:1 1 100%;font-size:12px;border-radius:12px}
+ .bar{padding:6px 12px}
+ .grid{grid-template-columns:96px repeat(5,148px);min-width:0;width:max-content}
+ .person{position:sticky;left:0;z-index:1;background:#fff;padding:5px 6px;box-shadow:2px 0 4px rgba(0,0,0,.05)}
+ .nm{font-size:12px}
+ .grid>.dh:first-child{position:sticky;left:0;z-index:2}
+ .zone{position:sticky;left:0;width:100vw}
+ .ev{font-size:12px;padding:4px 6px}
+ .ev-view .cols,#full .cols{grid-template-columns:1fr!important;gap:10px;padding:10px}
+ .ev-view .legend{margin-left:0;gap:4px}
+ .ev-view .legend .tag{font-size:10.5px;padding:2px 8px;white-space:normal}
+ .ev-view .nday:has(.none){display:none}
+ .ev-view .tt{font-size:14px}.ev-view .mt{font-size:12.5px}
+ .ev-view .tm{white-space:normal;font-size:13.5px}
+ .ev-view .nev{padding:9px 11px}
+}
+#xpm{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}
+#xpm .xpb{background:#fff;border-radius:14px;width:min(820px,100%);max-height:90vh;display:flex;flex-direction:column;gap:8px;padding:12px}
+#xpm .xph{display:flex;justify-content:space-between;align-items:center}
+#xpm textarea{flex:1;min-height:50vh;font:12.5px/1.5 "Be Vietnam Pro",system-ui;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+#xpm .xpa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#xpm .xst{font-size:12px;color:var(--muted)}
+.ev-view .bar .xp{margin-left:0}
+.ev-view .attl{margin-top:6px;padding-top:5px;border-top:1px dashed #cfd5e2;font-size:12px;color:#12a37f;font-weight:600}.ev-view .attl b{color:#1b2433;display:block}
+.ev-view .nev.frl .attl{border-color:rgba(255,255,255,.3);color:#9fe3c9}.ev-view .nev.frl .attl b{color:#fff}
+.ev.attc{cursor:pointer;outline:1px dashed var(--c1)}
+#edit,.ev-view .eb{display:none!important}body.own #edit,body.own .ev-view .eb{display:inline-block!important}
+.wrap .grid:has(>div[style]){display:block;min-width:0}
+.tabs .authbox{margin-left:auto;display:flex;gap:6px;align-items:center;padding-bottom:4px;flex-shrink:0}
+.tabs .abtn{background:transparent;border:1px solid #4a6290;color:#c7d3ea;border-radius:6px;padding:4px 10px;font:600 12px "Be Vietnam Pro",sans-serif;cursor:pointer;white-space:nowrap}
+.tabs .abtn:hover{color:#fff;border-color:#c7d3ea}
+#nwm{position:fixed;inset:0;background:rgba(15,36,69,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+#nwm .b{background:#fff;border-radius:12px;padding:16px;width:min(560px,100%);display:flex;flex-direction:column;gap:10px;font-size:13.5px}
+#nwm textarea{height:220px;font:12px monospace;width:100%;box-sizing:border-box}
+</style>
+</head>
+<body>
+<nav class="tabs"><a href="#lich-nckh" data-v="tuan">Lịch làm việc của Lab</a><a href="#lich-tuan" data-v="nckh">Lịch tuần quan trọng</a><a href="#lich-tuan-day-du" data-v="full">Lịch tuần đầy đủ</a><span class="authbox"><button id="pinbtn" class="abtn">🔑 Nhập mã Lab để sửa</button><button id="newwk" class="abtn" hidden>📥 Tuần mới</button></span></nav>
+<section class="view" id="tuan">
+<header>
+  <div class="kicker">FRL · Hoạt động nghiên cứu khoa học</div>
+  <h1><span data-f="title">Lịch NCKH tuần</span> <span class="wk" data-f="week"></span></h1>
+  <div class="hl">⭐ Điểm nhấn tuần: <b data-f="highlight"></b></div>
+</header>
+<div class="bar">
+  <span class="tag t1"><i></i>Tại Lab</span><span class="tag t2"><i></i>Remote / làm việc ngoài Lab</span><span class="tag t3"><i></i>Nghỉ phép</span>
+  <span class="st" id="st">Đang tải…</span>
+  <button class="btn ghost" id="edit" hidden>✏️ Sửa lịch</button>
+</div>
+<div class="wrap"><div class="grid" id="grid"></div></div>
+<footer><span data-f="foot"></span></footer>
+</section>
+<section class="view ev-view" id="nckh" data-doc="week/events" data-kicker="FRL · Lịch tuần quan trọng"></section>
+<section class="view ev-view" id="full" data-doc="week/events_full" data-kicker="FRL · Lịch tuần của Trường – đầy đủ"></section>
+
+<script src="backend.js"></script>
+<script>
+window.VER="v41";
+window.LAST={};
+window.SAFE={
+ async save(db,path,payload){
+  const cur=await db.doc(path).get();const seen=window.LAST[path]||0;
+  if(cur.exists&&(cur.data().at||0)>seen+1){
+   if(!confirm("Có người vừa sửa lịch này sau khi bạn mở trang.\nOK = vẫn lưu bản của bạn (ghi đè phần họ vừa sửa).\nHủy = bỏ thay đổi của bạn và tải bản mới nhất."))return "reload"}
+  const by=window.AUTH.name()||null;
+  const obj=Object.assign({},payload,{by});await db.doc(path).set(obj,{seen:(cur.exists&&cur.data().at)||0});window.LAST[path]=obj.at;return "ok"},
+ async who(by){return typeof by=="string"&&!/^u_/.test(by)?by:""}
+};
+(()=>{
+window.OWN=window.AUTH.ok();document.body.classList.toggle("own",window.OWN);
+const DAYS=["Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu"];
+const AUTO=/Lab|Họp|Lễ/i;
+let S=null, db=null, editing=false, timer=null, ready=false;
+const $=q=>document.querySelector(q), st=$("#st"), grid=$("#grid");
+const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
+const ed=(e,ph)=>{if(editing){e.contentEditable="true";if(ph)e.dataset.ph=ph}return e};
+
+function render(){
+  document.body.classList.toggle("editing",editing);
+  document.querySelectorAll("[data-f]").forEach(e=>{e.textContent=S[e.dataset.f]||"";e.removeAttribute("contenteditable");ed(e);
+    e.oninput=()=>{S[e.dataset.f]=e.textContent;save()}});
+  if(!editing){const R=window.REG,h=document.querySelector('[data-f="highlight"]');
+    if(R&&R.nckh&&R.nckh.E){const DN=["T2","T3","T4","T5","T6","T7","CN"];
+      const a=R.nckh.E.items.filter(x=>x.k=="frl").sort((x,y)=>x.d-y.d||x.tm.localeCompare(y.tm)).map(x=>{const pl=(x.mt||"").split(" · ").pop();let t=x.tt.replace(/\s+-\s+Prof\..*$/,"");if(t.length>55)t=t.slice(0,53)+"…";return DN[x.d]+" "+x.tm.slice(0,5)+" "+t+(pl&&!/^Chủ trì/.test(pl)?" ("+pl+")":"")});
+      if(a.length)h.textContent=a.join(" · ")}}
+  grid.textContent="";
+  grid.appendChild(el("div","dh"));
+  DAYS.forEach((d,i)=>{const h=el("div","dh");h.innerHTML="<b></b><span></span>";h.firstChild.textContent=d;
+    const n=h.lastChild;n.textContent=S.dates[i]||"";ed(n);n.oninput=()=>{S.dates[i]=n.textContent;save()};grid.appendChild(h)});
+  S.sections.forEach(sec=>{
+    const z=el("div","zone "+sec.key);z.innerHTML='<span class="zt"></span><span class="zs"></span><button class="btn ghost">+ Thêm người</button>';
+    z.children[0].textContent=sec.title;z.children[1].textContent=sec.sub||"";
+    z.children[2].onclick=()=>{sec.people.push({name:"",role:sec.key=="ra"?"RA":"",s:Array(10).fill(null)});save();render()};
+    if(editing)z.classList.add("editing");
+    grid.appendChild(z);
+    sec.people.forEach((p,pi)=>{
+      const pc=el("div","person");const nm=ed(el("div","nm"),"Họ tên"),rl=el("div","rl");
+      nm.textContent=p.name;rl.textContent=p.role||"";nm.oninput=()=>{p.name=nm.textContent;save()};
+      const dx=el("button","delp");dx.textContent="✕";dx.title="Xoá người";dx.onclick=()=>{sec.people.splice(pi,1);save();render()};
+      pc.append(nm,rl,dx);grid.appendChild(pc);
+      for(let d=0;d<5;d++){const day=el("div","day");
+        for(let j=0;j<2;j++){const i=d*2+j,sl=el("div","slot");
+          (p.s[i]||[]).forEach((c,ci)=>sl.appendChild(card(p,i,ci,c)));
+          attOf(p.name,d,j).forEach(it=>{const v=el("div","ev k1 attc");v.title="Xem ở Lịch tuần quan trọng";
+            const ti=el("span","ti");ti.textContent=it.tt.length>60?it.tt.slice(0,58)+"…":it.tt;const nt=el("span","nt");nt.textContent="Tham dự "+it.tm;
+            v.append(ti,nt);v.onclick=()=>{location.hash="#lich-tuan"};sl.appendChild(v)});
+
+          const a=el("button","add");a.textContent=(j?"+ chiều":"+ sáng");
+          a.onclick=()=>{(p.s[i]=p.s[i]||[]).push({k:1,t:"",n:""});save();render()};
+          sl.appendChild(a);day.appendChild(sl)}
+        grid.appendChild(day)}
+    })
+  });
+}
+const attOf=(nm,d,j)=>{const R=window.REG;if(!nm||!R||!R.nckh||!R.nckh.E)return[];
+  return R.nckh.E.items.filter(it=>it.d==d&&(it.att||[]).includes(nm)&&(()=>{const m=it.tm.match(/(\d{1,2})[:h](\d{2})?\D+(\d{1,2})/);if(!m)return j==0;const a=+m[1],b=+m[3];return j==0?a<12:(b>12||a>=12)})())};
+window.LAB={get S(){return S},render:()=>{if(!editing&&S)render()}};
+function card(p,i,ci,c){
+  const e=el("div","ev k"+c.k);
+  const tools=el("div","tools");[1,2,3].forEach(k=>{const b=el("button");b.style.background=`var(--c${k})`;b.title=["Tại Lab","Remote","Nghỉ phép"][k-1];
+    b.onclick=()=>{c.k=k;e.className="ev k"+k;save()};tools.appendChild(b)});
+  const x=el("button","x");x.textContent="✕";x.onclick=()=>{p.s[i].splice(ci,1);save();render()};tools.appendChild(x);
+  const ti=ed(el("span","ti"),"Tên hoạt động"),nt=ed(el("span","nt"),"ghi chú");
+  ti.textContent=c.t;nt.textContent=c.n||"";
+  ti.oninput=()=>{c.t=ti.textContent;if(AUTO.test(c.t)&&c.k!=1){c.k=1;e.className="ev k1"}save()};
+  nt.oninput=()=>{c.n=nt.textContent;save()};
+  e.append(tools,ti,nt);return e;
+}
+function save(){
+  if(!db||!ready)return;
+  st.textContent="Đang lưu…";clearTimeout(timer);
+  timer=setTimeout(async()=>{try{const r=await window.SAFE.save(db,"week/current",{json:JSON.stringify(S),at:Date.now()});if(r=="reload"){editing=false;$("#edit").textContent="✏️ Sửa lịch";const g=await db.doc("week/current").get();S=null;load(g.data().json);st.textContent="Đã tải bản mới nhất";return}st.textContent="Đã lưu ✓"}
+    catch(e){st.textContent=window.AUTH.ok()?"Không lưu được — thử lại":"Cần nhập mã Lab để sửa"}},700);
+}
+$("#edit").onclick=()=>{editing=!editing;$("#edit").textContent=editing?"✓ Xong":"✏️ Sửa lịch";render()};
+
+function load(json){try{load0(json)}catch(e){showErr(e)}}
+function load0(json){if(editing&&S)return;try{S=typeof json=="string"?JSON.parse(json):json}catch(e){S=null;showErr(e);return}
+  if(!S){st.textContent="Chưa có dữ liệu";return}
+  // giữ tương thích: auto xanh khi tải
+  S.sections.forEach(sec=>sec.people.forEach(p=>p.s.forEach(a=>(a||[]).forEach(c=>{if(AUTO.test(c.t))c.k=1}))));
+  if(!editing){try{render()}catch(e){showErr(e)}}
+}
+function showErr(e){grid.innerHTML="";const d=document.createElement("div");d.style.cssText="padding:24px;color:#b42318;font-size:13px";d.textContent="Lỗi hiển thị (chụp màn hình gửi người quản lý): "+(e&&e.message)+" | "+navigator.userAgent;grid.appendChild(d)}
+window.addEventListener("error",ev=>{if(!grid.children.length||!ready)showErr(ev.error||{message:ev.message})});
+(async()=>{
+  const to=setTimeout(()=>{if(!ready){st.textContent="Không tải được dữ liệu";grid.innerHTML="<div style=\"padding:30px 20px;text-align:center;font-size:14px;color:#16325c;line-height:1.6\"><b>Chưa tải được lịch.</b><br>Kiểm tra mạng rồi tải lại trang.</div>"}},10000);
+  db=window.mkDb();
+  if(!db){clearTimeout(to);st.textContent="Cần đăng nhập claude.ai để xem";grid.innerHTML="<div style=\"padding:40px 20px;text-align:center;font-size:15px;color:#16325c\"><b>Cần đăng nhập claude.ai để xem lịch.</b><br>Đăng nhập (tài khoản miễn phí cũng được) rồi mở lại link này.<br>Đã đăng nhập mà vẫn thấy dòng này trên <b>Safari</b>: tắt <i>Ngăn theo dõi chéo trang</i> trong Cài đặt Safari, hoặc dùng Chrome.</div>";return}
+  db.doc("week/current").onSnapshot(snap=>{
+    if(snap.metadata&&snap.metadata.fromCache&&!snap.exists)return;
+    clearTimeout(to);ready=true;
+    if(snap.exists){const D=snap.data();if(!editing)window.LAST["week/current"]=D.at||0;const base=window.VER+" · Cập nhật: "+new Date(D.at||Date.now()).toLocaleString("vi-VN");st.textContent=base;window.SAFE.who(D.by).then(n=>{if(n&&st.textContent==base)st.textContent=base+" bởi "+n});load(D.json)}
+    else st.textContent="Chưa có dữ liệu";
+  },err=>{clearTimeout(to);st.textContent="Không đọc được dữ liệu"});
+})();
+})();
+</script>
+<script>
+(()=>{
+const CAT={frl:["lab","★ FRL"],td:["k1","Tọa đàm"],ht:["k1","Hội thảo"],hn:["k3","Hội nghị"],dd:["k3","Diễn đàn"],nc:["k4","Nghiên cứu"],"":["",""]};
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const REG={};window.REG=REG;let FLAGS=null;
+const applyFlags=E=>{if(!FLAGS||!E)return;FLAGS.forEach(f=>E.items.forEach(it=>{if(it.d==f.d&&it.tm==f.tm){if(it.nw===undefined)it.nw=true;if(f.ch&&it.ch===undefined)it.ch=f.ch}}))};
+const WD=t=>new Set((t.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>!["và","của","the","a","an","with","from"].includes(w)));
+const OV=(a,b)=>{const A=WD(a),B=WD(b);let n=0;A.forEach(w=>{if(B.has(w))n++});return n/Math.max(1,Math.min(A.size,B.size))};
+const bestFor=e=>{const F=REG.full&&REG.full.E;if(!F)return null;const c=F.items.filter(x=>x.d==e.d&&x.tm.slice(0,5)==e.tm.slice(0,5));
+  const ex=c.find(x=>x.tt==e.tt&&(x.mt||"")==(e.mt||""))||c.find(x=>x.tt==e.tt);if(ex)return ex;
+  let b=null,bv=.5;c.forEach(x=>{const v=OV(e.tt,x.tt)+(OV(e.mt||"",x.mt||"")*.01);if(v>=bv){bv=v;b=x}});return b};
+const isImp=it=>it.k=="frl"||!!(REG.nckh&&REG.nckh.E&&REG.nckh.E.items.some(e=>bestFor(e)===it));
+const togImp=it=>{const N=REG.nckh,F=REG.full;if(!N||!N.E)return;
+  const m=N.E.items.filter(e=>bestFor(e)===it);
+  const rm=()=>m.forEach(e=>N.E.items.splice(N.E.items.indexOf(e),1));
+  if(it.k=="frl"&&it.k0!==undefined){it.k=it.k0;delete it.k0;rm()}
+  else if(m.length){it.k0=it.k||"";it.k="frl";m.forEach(e=>{e.k="frl"})}
+  else N.E.items.push({d:it.d,tm:it.tm,tt:it.tt,mt:it.mt||"",k:it.k||"nc",...(it.nw?{nw:true}:{}),...(it.ch?{ch:it.ch}:{})});
+  N.render();N.save();if(F){F.save();F.render()}window.LAB&&window.LAB.render()};
+const exText=E=>{const y=(E.week.match(/\d{4}/)||[""])[0];const out=[];
+  E.days.forEach((dd,di)=>{const its=E.items.filter(x=>x.d==di).sort((a,b)=>a.tm.localeCompare(b.tm));if(!its.length)return;
+    out.push(dd[0]+" "+dd[1]+(y&&!dd[1].includes(y)?"/"+y:""),"");
+    its.forEach(it=>{const ps=(it.mt||"").split(" · ");let ct="",loc=ps.join(" · ");
+      if(/^Chủ trì:/.test(ps[0])){ct=ps[0];loc=ps.slice(1).join(" · ")}
+      out.push("* "+it.tm.replace(/\s*[–-]\s*/," – ")+": "+it.tt+(ct?" – "+ct:"")+(loc?" –  📍  "+loc:""))});
+    out.push("")});return out.join("\n").trim()};
+const showExport=E=>{if(!E)return;const t=exText(E);
+  let M=document.getElementById("xpm");if(!M){M=document.createElement("div");M.id="xpm";
+    M.innerHTML='<div class="xpb"><div class="xph"><b>Xuất lịch</b><button class="btn ghost xc">✕</button></div><textarea readonly></textarea><div class="xpa"><button class="btn xcp">📋 Copy toàn bộ</button><button class="btn ghost xdoc">📄 Copy để dán vào Word / Google Docs</button><span class="xst"></span></div></div>';
+    document.body.appendChild(M);M.querySelector(".xc").onclick=()=>M.remove()}
+  const ta=M.querySelector("textarea"),st=M.querySelector(".xst");ta.value=t;
+  M.querySelector(".xcp").onclick=async()=>{try{await navigator.clipboard.writeText(t);st.textContent="Đã copy ✓"}catch(e){ta.focus();ta.select();try{document.execCommand("copy");st.textContent="Đã copy ✓"}catch(e2){st.textContent="Đã chọn sẵn chữ — bấm giữ / Ctrl+C để copy"}}};
+  M.querySelector(".xdoc").onclick=async()=>{const esc=x=>x.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+    const html=t.split("\n").map(l=>l.startsWith("* ")?"<li>"+esc(l.slice(2))+"</li>":l?"<p><b>"+esc(l)+"</b></p>":"").join("").replace(/(<li>.*?<\/li>)+/g,m=>"<ul>"+m+"</ul>");
+    try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([t],{type:"text/plain"})})]);st.textContent="Đã copy ✓ — dán vào Word/Docs"}
+    catch(e){const d=document.createElement("div");d.contentEditable="true";d.innerHTML=html;d.style.cssText="position:fixed;left:-9999px";document.body.appendChild(d);const r=document.createRange();r.selectNodeContents(d);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);let ok=false;try{ok=document.execCommand("copy")}catch(e2){}d.remove();st.textContent=ok?"Đã copy ✓ — dán vào Word/Docs":"Trình duyệt chặn copy — dùng nút Copy toàn bộ"}};
+  ta.focus();ta.select()};
+const pickAtt=(it,done)=>{const L=window.LAB&&window.LAB.S;const hd=L?(L.sections.find(x=>x.key=="hd")||{people:[]}).people.map(p=>p.name).filter(Boolean):[];["Phạm Thị Cẩm Anh","Kim Hương Trang","Nguyễn Thu Hằng","Vũ Thị Phương Mai","Đinh Văn Hoàng"].forEach(n=>{if(!hd.includes(n))hd.push(n)});hd.unshift("Nguyễn Ngọc Anh");const ra=L?(L.sections.find(x=>x.key=="ra")||{people:[]}).people.map(p=>p.name).filter(Boolean):[];["Vũ Thu Lan","Ngô Ngọc Minh","Nguyễn Duy Vinh"].forEach(n=>{if(!ra.includes(n))ra.push(n)});ra.forEach(n=>{if(!hd.includes(n))hd.push(n)});
+  const M=document.createElement("div");M.id="xpm";M.innerHTML='<div class="xpb" style="width:min(420px,100%)"><div class="xph"><b>Người tham dự</b><button class="btn ghost xc">✕</button></div><div class="ttl"></div><div class="lst"></div><div class="xpa"><button class="btn sv">Lưu</button><span class="xst"></span></div></div>';
+  M.querySelector(".ttl").textContent=it.tm+" · "+it.tt;M.querySelector(".ttl").style.cssText="font-size:12.5px;color:#6b7588";
+  const lst=M.querySelector(".lst");lst.style.cssText="display:flex;flex-direction:column;gap:8px;padding:6px 0";
+  
+  hd.forEach(n=>{const lb=document.createElement("label");lb.style.cssText="display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer";const cb=document.createElement("input");cb.type="checkbox";cb.value=n;cb.checked=(it.att||[]).includes(n);cb.style.cssText="width:18px;height:18px";lb.append(cb,n);lst.appendChild(lb)});
+  M.querySelector(".xc").onclick=()=>M.remove();M.onclick=ev=>{if(ev.target===M)M.remove()};
+  M.querySelector(".sv").onclick=()=>{const a=[...lst.querySelectorAll("input:checked")].map(c=>c.value);if(a.length)it.att=a;else delete it.att;M.remove();done()};
+  document.body.appendChild(M)};
+document.querySelectorAll(".ev-view").forEach(async V=>{
+  let E=null,editing=false,timer=null,ready=false,db=null;
+  V.innerHTML=`<header><div><div class="kicker"></div><h1><span class="nt1"></span> <span class="wk"></span></h1></div>
+   <div class="legend"><span class="tag lab">★ Lịch của Lab</span><span class="tag nwl2">MỚI / ĐỔI GIỜ: so với bản trước</span><span class="tag hint"></span></div></header>
+   <div class="bar"><span class="st">Đang tải…</span><button class="btn ghost xp" hidden>📋 Xuất / Copy</button><button class="btn ghost eb" hidden>✏️ Sửa lịch</button></div>
+   <div class="cols"></div>`;
+  V.querySelector(".kicker").textContent=V.dataset.kicker;
+  V.querySelector(".hint").textContent=V.id=="full"?"Bấm vào lịch: 1 lần = quan trọng · 2 lần = ★ FRL · 3 lần = bỏ":"Bấm vào lịch để chọn người tham dự";
+  const st=V.querySelector(".st"),eb=V.querySelector(".eb"),cols=V.querySelector(".cols");
+  const ed=e=>{if(editing)e.contentEditable="true";return e};
+  function save(){if(!db||!ready)return;st.textContent="Đang lưu…";clearTimeout(timer);
+    timer=setTimeout(async()=>{if(V.id=="nckh"&&REG.full)REG.full.render();try{const r=await window.SAFE.save(db,V.dataset.doc,{json:JSON.stringify(E),at:Date.now()});if(r=="reload"){editing=false;eb.textContent="✏️ Sửa lịch";const g=await db.doc(V.dataset.doc).get();const D=g.data();E=D.json?JSON.parse(D.json):E;applyFlags(E);render();window.LAB&&window.LAB.render();st.textContent="Đã tải bản mới nhất";return}st.textContent="Đã lưu ✓"}catch(e){st.textContent=window.AUTH.ok()?"Không lưu được — thử lại":"Cần nhập mã Lab để sửa"}},700)}
+  function render(){
+    if(!E)return;
+    V.classList.toggle("editing",editing);
+    [["nt1","title"],["wk","week"]].forEach(([c,f])=>{const e=V.querySelector("."+c);e.textContent=E[f]||"";e.removeAttribute("contenteditable");ed(e);e.oninput=()=>{E[f]=e.textContent;save()}});
+    if(V.id=="nckh"&&REG.full&&REG.full.E){const FD=REG.full.E.days,mx=Math.max(-1,...E.items.map(x=>x.d));while(E.days.length<=mx&&FD[E.days.length])E.days.push([...FD[E.days.length]])}
+    cols.style.gridTemplateColumns=`repeat(${E.days.length},minmax(0,1fr))`;
+    cols.textContent="";
+    E.days.forEach((dd,di)=>{
+      const col=mk("div","nday"),h=mk("div","ndh"),b=mk("b",null,dd[0]),sp=ed(mk("span",null,dd[1]));
+      sp.oninput=()=>{dd[1]=sp.textContent;save()};h.append(b,sp);col.appendChild(h);
+      const L=mk("div","nlist");col.appendChild(L);
+      const its=E.items.filter(x=>x.d==di).sort((a,b)=>a.tm.localeCompare(b.tm));
+      if(!its.length&&!editing)L.appendChild(mk("div","none","Không có lịch"));
+      its.forEach(it=>{
+        const e=mk("div","nev"+(it.k=="frl"?" frl":"")+(it.nw?" nw":"")+(V.id=="full"?(isImp(it)?" imp":" dim"):"")),tm=mk("div","tm"),t=ed(mk("span",null,it.tm));
+        tm.appendChild(t);
+        if(editing){const sel=mk("select","csel");Object.entries(CAT).forEach(([k,v])=>{const o=mk("option",null,v[1]||"(không nhãn)");o.value=k;sel.appendChild(o)});
+          sel.value=it.k||"";sel.onchange=()=>{it.k=sel.value;save();render()};
+          const x=mk("button","xb","✕");x.onclick=()=>{E.items.splice(E.items.indexOf(it),1);save();render()};
+          const lb=mk("label","nwl"),cb=mk("input");cb.type="checkbox";cb.checked=!!it.nw;cb.onchange=()=>{it.nw=cb.checked;save();render()};lb.append(cb," Mới");
+          const w=mk("span","tw");w.append(lb,sel,x);tm.appendChild(w)}
+        else{const w=mk("span","tw");if(it.nw)w.appendChild(mk("span","tag nwb",it.ch?"ĐỔI GIỜ":"MỚI"));if(CAT[it.k||""][1])w.appendChild(mk("span","tag "+CAT[it.k][0],CAT[it.k][1]));if(w.childNodes.length)tm.appendChild(w)}
+        const tt=ed(mk("div","tt",it.tt)),mt=ed(mk("div","mt",it.mt||""));
+        t.oninput=()=>{it.tm=t.textContent;save()};tt.oninput=()=>{it.tt=tt.textContent;save()};mt.oninput=()=>{it.mt=mt.textContent;save()};
+        tt.dataset.ph="Tên lịch";mt.dataset.ph="Chủ trì · Địa điểm";
+        if(V.id=="nckh"&&!editing&&window.OWN){e.classList.add("pick");e.title="Bấm để chọn người tham dự";e.onclick=()=>pickAtt(it,()=>{save();render();window.LAB&&window.LAB.render()})}
+        if(V.id=="full"&&!editing&&window.OWN&&(it.k!="frl"||it.k0!==undefined)){e.classList.add("pick");e.title=it.k0!==undefined?"Bấm để bỏ, trở lại gạch ngang":isImp(it)?"Bấm lần nữa để gắn ★ FRL":"Bấm để thêm vào Lịch tuần quan trọng";e.onclick=()=>togImp(it)}
+        e.append(tm,tt,mt);if(it.ch&&it.nw)e.appendChild(mk("div","mt chg",it.ch));if(V.id=="nckh"&&it.att&&it.att.length){const a=mk("div","attl");a.appendChild(mk("b",null,"Tham dự:"));it.att.forEach(n=>a.appendChild(mk("div",null,n)));e.appendChild(a)}L.appendChild(e)});
+      if(editing){const a=mk("button","nadd","+ thêm lịch");a.onclick=()=>{E.items.push({d:di,tm:"00:00–00:00",tt:"",mt:"",k:""});save();render()};L.appendChild(a)}
+      cols.appendChild(col)});
+  }
+  const xp=V.querySelector(".xp");xp.onclick=()=>showExport(E);
+  eb.onclick=()=>{editing=!editing;eb.textContent=editing?"✓ Xong":"✏️ Sửa lịch";render()};
+  const to=setTimeout(()=>{if(!ready){st.textContent="Không tải được dữ liệu";cols.innerHTML="<div style=\"padding:30px 20px;text-align:center;font-size:14px;color:#16325c;line-height:1.6\"><b>Chưa tải được lịch.</b><br>Kiểm tra mạng rồi tải lại trang.</div>"}},10000);
+  db=window.mkDb();
+  if(!db){clearTimeout(to);st.textContent="Cần đăng nhập claude.ai để xem";cols.innerHTML="<div style=\"padding:40px 20px;text-align:center;font-size:15px;color:#16325c\"><b>Cần đăng nhập claude.ai để xem lịch.</b><br>Đăng nhập (tài khoản miễn phí cũng được) rồi mở lại link này.<br>Đã đăng nhập mà vẫn thấy dòng này trên <b>Safari</b>: tắt <i>Ngăn theo dõi chéo trang</i> trong Cài đặt Safari, hoặc dùng Chrome.</div>";return}
+  if(FLAGS===null){try{const fs=await db.doc("week/flags").get();FLAGS=fs.exists?(fs.data().items||[]):[]}catch(e){FLAGS=[]}}
+  db.doc(V.dataset.doc).onSnapshot(snap=>{
+    if(snap.metadata&&snap.metadata.fromCache&&!snap.exists)return;
+    clearTimeout(to);ready=true;xp.hidden=false;
+    if(!snap.exists){st.textContent="Chưa có dữ liệu";return}
+    const base=window.VER+" · Cập nhật: "+new Date(snap.data().at||Date.now()).toLocaleString("vi-VN");st.textContent=base;window.SAFE.who(snap.data().by).then(n=>{if(n&&st.textContent==base)st.textContent=base+" bởi "+n});
+    if(editing&&E)return;window.LAST[V.dataset.doc]=snap.data().at||0;
+    try{const D=snap.data();E=D.json?JSON.parse(D.json):{title:D.title,week:D.week,days:D.days.map(x=>[x.n,x.dt]),items:D.items.map(x=>({...x}))}}catch(e){return}
+    applyFlags(E);REG[V.id]={get E(){return E},render,save};render();if(V.id=="nckh"&&REG.full)REG.full.render();if(V.id=="full"&&REG.nckh)REG.nckh.render();if(V.id=="nckh"&&window.LAB)window.LAB.render()},()=>{clearTimeout(to);st.textContent="Không đọc được dữ liệu"});
+});
+})();
+</script>
+<script>
+{const show=()=>{const v={"#lich-tuan":"nckh","#lich-tuan-day-du":"full"}[location.hash]||"tuan";
+document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==v));
+document.querySelectorAll(".tabs a").forEach(x=>x.classList.toggle("on",x.dataset.v==v))};
+addEventListener("hashchange",show);show();}
+</script>
+</body>
+</html>
