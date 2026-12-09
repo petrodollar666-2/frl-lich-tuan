@@ -167,7 +167,7 @@ footer{padding:5px 18px;font-size:11px;color:var(--muted);border-top:1px solid v
 
 <script src="backend.js"></script>
 <script>
-window.VER="v41";
+window.VER="v43";
 window.LAST={};
 window.SAFE={
  async save(db,path,payload){
@@ -280,6 +280,10 @@ const bestFor=e=>{const F=REG.full&&REG.full.E;if(!F)return null;const c=F.items
   const ex=c.find(x=>x.tt==e.tt&&(x.mt||"")==(e.mt||""))||c.find(x=>x.tt==e.tt);if(ex)return ex;
   let b=null,bv=.5;c.forEach(x=>{const v=OV(e.tt,x.tt)+(OV(e.mt||"",x.mt||"")*.01);if(v>=bv){bv=v;b=x}});return b};
 const isImp=it=>it.k=="frl"||!!(REG.nckh&&REG.nckh.E&&REG.nckh.E.items.some(e=>bestFor(e)===it));
+const hasImp=it=>!!(REG.nckh&&REG.nckh.E&&REG.nckh.E.items.some(e=>bestFor(e)===it));
+const syncFrl=()=>{const N=REG.nckh,F=REG.full;if(!N||!N.E||!F||!F.E)return;let n=0;
+  F.E.items.forEach(it=>{if(it.k=="frl"&&it.tt&&!hasImp(it)){N.E.items.push({d:it.d,tm:it.tm,tt:it.tt,mt:it.mt||"",k:"frl",...(it.nw?{nw:true}:{}),...(it.ch?{ch:it.ch}:{})});n++}});
+  if(n){N.render();N.save()}};
 const togImp=it=>{const N=REG.nckh,F=REG.full;if(!N||!N.E)return;
   const m=N.E.items.filter(e=>bestFor(e)===it);
   const rm=()=>m.forEach(e=>N.E.items.splice(N.E.items.indexOf(e),1));
@@ -352,13 +356,13 @@ document.querySelectorAll(".ev-view").forEach(async V=>{
         t.oninput=()=>{it.tm=t.textContent;save()};tt.oninput=()=>{it.tt=tt.textContent;save()};mt.oninput=()=>{it.mt=mt.textContent;save()};
         tt.dataset.ph="Tên lịch";mt.dataset.ph="Chủ trì · Địa điểm";
         if(V.id=="nckh"&&!editing&&window.OWN){e.classList.add("pick");e.title="Bấm để chọn người tham dự";e.onclick=()=>pickAtt(it,()=>{save();render();window.LAB&&window.LAB.render()})}
-        if(V.id=="full"&&!editing&&window.OWN&&(it.k!="frl"||it.k0!==undefined)){e.classList.add("pick");e.title=it.k0!==undefined?"Bấm để bỏ, trở lại gạch ngang":isImp(it)?"Bấm lần nữa để gắn ★ FRL":"Bấm để thêm vào Lịch tuần quan trọng";e.onclick=()=>togImp(it)}
+        if(V.id=="full"&&!editing&&window.OWN&&(it.k!="frl"||it.k0!==undefined||!hasImp(it))){e.classList.add("pick");e.title=(it.k=="frl"&&it.k0===undefined)?"Bấm để thêm vào Lịch tuần quan trọng":it.k0!==undefined?"Bấm để bỏ, trở lại gạch ngang":isImp(it)?"Bấm lần nữa để gắn ★ FRL":"Bấm để thêm vào Lịch tuần quan trọng";e.onclick=()=>togImp(it)}
         e.append(tm,tt,mt);if(it.ch&&it.nw)e.appendChild(mk("div","mt chg",it.ch));if(V.id=="nckh"&&it.att&&it.att.length){const a=mk("div","attl");a.appendChild(mk("b",null,"Tham dự:"));it.att.forEach(n=>a.appendChild(mk("div",null,n)));e.appendChild(a)}L.appendChild(e)});
       if(editing){const a=mk("button","nadd","+ thêm lịch");a.onclick=()=>{E.items.push({d:di,tm:"00:00–00:00",tt:"",mt:"",k:""});save();render()};L.appendChild(a)}
       cols.appendChild(col)});
   }
   const xp=V.querySelector(".xp");xp.onclick=()=>showExport(E);
-  eb.onclick=()=>{editing=!editing;eb.textContent=editing?"✓ Xong":"✏️ Sửa lịch";render()};
+  eb.onclick=()=>{editing=!editing;eb.textContent=editing?"✓ Xong":"✏️ Sửa lịch";render();if(!editing&&V.id=="full")syncFrl()};
   const to=setTimeout(()=>{if(!ready){st.textContent="Không tải được dữ liệu";cols.innerHTML="<div style=\"padding:30px 20px;text-align:center;font-size:14px;color:#16325c;line-height:1.6\"><b>Chưa tải được lịch.</b><br>Kiểm tra mạng rồi tải lại trang.</div>"}},10000);
   db=window.mkDb();
   if(!db){clearTimeout(to);st.textContent="Cần đăng nhập claude.ai để xem";cols.innerHTML="<div style=\"padding:40px 20px;text-align:center;font-size:15px;color:#16325c\"><b>Cần đăng nhập claude.ai để xem lịch.</b><br>Đăng nhập (tài khoản miễn phí cũng được) rồi mở lại link này.<br>Đã đăng nhập mà vẫn thấy dòng này trên <b>Safari</b>: tắt <i>Ngăn theo dõi chéo trang</i> trong Cài đặt Safari, hoặc dùng Chrome.</div>";return}
