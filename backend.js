@@ -142,6 +142,13 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbxZGwRlC15igGQqo2cn73d
   }
   document.addEventListener("DOMContentLoaded", () => {
     const b = document.getElementById("pinbtn"), n = document.getElementById("newwk");
+    // mã đã lưu có thể là mã cũ: kiểm tra lại với máy chủ mỗi lần mở trang
+    if (window.AUTH.ok()) call({ action: "check", pin: window.AUTH.pin() }).then(r => {
+      if (r && r.ok === false && r.err === "pin") {
+        ["frl_pin", "frl_role"].forEach(k => LS.set(k, ""));
+        if (confirm("Mã sửa lịch tuần lưu trên máy này đã cũ (mã đã đổi).\nOK = nhập mã mới ngay · Hủy = chỉ xem")) window.AUTH.login(); else location.reload();
+      } else if (r && r.ok && r.role !== window.AUTH.role()) LS.set("frl_role", r.role);
+    }).catch(() => {});
     if (window.AUTH.ok()) { b.textContent = "🔓 " + (window.AUTH.name() || "Đang có quyền sửa lịch tuần") + " · Thoát"; b.onclick = window.AUTH.logout; }
     else b.onclick = window.AUTH.login;
     if (window.AUTH.role() === "owner") { n.hidden = false; n.onclick = newWeekDialog; }
