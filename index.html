@@ -141,13 +141,15 @@ footer{padding:5px 18px;font-size:11px;color:var(--muted);border-top:1px solid v
 .tabs .authbox{margin-left:auto;display:flex;gap:6px;align-items:center;padding-bottom:4px;flex-shrink:0}
 .tabs .abtn{background:transparent;border:1px solid #4a6290;color:#c7d3ea;border-radius:6px;padding:4px 10px;font:600 12px "Be Vietnam Pro",sans-serif;cursor:pointer;white-space:nowrap}
 .tabs .abtn:hover{color:#fff;border-color:#c7d3ea}
+/* Lịch làm việc của Lab: ai cũng sửa được; 2 tab lịch tuần cần mã */
+body #edit{display:inline-block!important}
 #nwm{position:fixed;inset:0;background:rgba(15,36,69,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
 #nwm .b{background:#fff;border-radius:12px;padding:16px;width:min(560px,100%);display:flex;flex-direction:column;gap:10px;font-size:13.5px}
 #nwm textarea{height:220px;font:12px monospace;width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
-<nav class="tabs"><a href="#lich-nckh" data-v="tuan">Lịch làm việc của Lab</a><a href="#lich-tuan" data-v="nckh">Lịch tuần quan trọng</a><a href="#lich-tuan-day-du" data-v="full">Lịch tuần đầy đủ</a><span class="authbox"><button id="pinbtn" class="abtn">🔑 Nhập mã Lab để sửa</button><button id="newwk" class="abtn" hidden>📥 Tuần mới</button></span></nav>
+<nav class="tabs"><a href="#lich-nckh" data-v="tuan">Lịch làm việc của Lab</a><a href="#lich-tuan" data-v="nckh">Lịch tuần quan trọng</a><a href="#lich-tuan-day-du" data-v="full">Lịch tuần đầy đủ</a><span class="authbox"><button id="pinbtn" class="abtn">🔑 Nhập mã sửa lịch tuần</button><button id="newwk" class="abtn" hidden>📥 Tuần mới</button></span></nav>
 <section class="view" id="tuan">
 <header>
   <div class="kicker">FRL · Hoạt động nghiên cứu khoa học</div>
@@ -167,7 +169,7 @@ footer{padding:5px 18px;font-size:11px;color:var(--muted);border-top:1px solid v
 
 <script src="backend.js"></script>
 <script>
-window.VER="v47";
+window.VER="v48";
 window.LAST={};
 window.SAFE={
  async save(db,path,payload){
@@ -242,7 +244,7 @@ function save(){
   if(!db||!ready)return;
   st.textContent="Đang lưu…";clearTimeout(timer);
   timer=setTimeout(async()=>{try{const r=await window.SAFE.save(db,"week/current",{json:JSON.stringify(S),at:Date.now()});if(r=="reload"){editing=false;$("#edit").textContent="✏️ Sửa lịch";const g=await db.doc("week/current").get();S=null;load(g.data().json);st.textContent="Đã tải bản mới nhất";return}st.textContent="Đã lưu ✓"}
-    catch(e){st.textContent=window.AUTH.ok()?"Không lưu được — thử lại":"Cần nhập mã Lab để sửa"}},700);
+    catch(e){st.textContent="Không lưu được — thử lại"}},700);
 }
 $("#edit").onclick=()=>{editing=!editing;$("#edit").textContent=editing?"✓ Xong":"✏️ Sửa lịch";render()};
 
@@ -330,7 +332,7 @@ document.querySelectorAll(".ev-view").forEach(async V=>{
   const st=V.querySelector(".st"),eb=V.querySelector(".eb"),cols=V.querySelector(".cols");
   const ed=e=>{if(editing)e.contentEditable="true";return e};
   function save(){if(!db||!ready)return;st.textContent="Đang lưu…";clearTimeout(timer);
-    timer=setTimeout(async()=>{if(V.id=="nckh"&&REG.full)REG.full.render();try{const r=await window.SAFE.save(db,V.dataset.doc,{json:JSON.stringify(E),at:Date.now()});if(r=="reload"){editing=false;eb.textContent="✏️ Sửa lịch";const g=await db.doc(V.dataset.doc).get();const D=g.data();E=D.json?JSON.parse(D.json):E;applyFlags(E);render();window.LAB&&window.LAB.render();st.textContent="Đã tải bản mới nhất";return}st.textContent="Đã lưu ✓"}catch(e){st.textContent=window.AUTH.ok()?"Không lưu được — thử lại":"Cần nhập mã Lab để sửa"}},700)}
+    timer=setTimeout(async()=>{if(V.id=="nckh"&&REG.full)REG.full.render();try{const r=await window.SAFE.save(db,V.dataset.doc,{json:JSON.stringify(E),at:Date.now()});if(r=="reload"){editing=false;eb.textContent="✏️ Sửa lịch";const g=await db.doc(V.dataset.doc).get();const D=g.data();E=D.json?JSON.parse(D.json):E;applyFlags(E);render();window.LAB&&window.LAB.render();st.textContent="Đã tải bản mới nhất";return}st.textContent="Đã lưu ✓"}catch(e){st.textContent=window.AUTH.ok()?"Không lưu được — thử lại":"Cần nhập mã (🔑) để sửa lịch tuần"}},700)}
   function render(){
     if(!E)return;
     V.classList.toggle("editing",editing);

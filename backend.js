@@ -25,7 +25,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbxZGwRlC15igGQqo2cn73d
     if (req.action === "all") res = { ok: true, docs: db };
     else if (req.action === "check") res = role ? { ok: true, role } : { ok: false, err: "pin" };
     else if (req.action === "set") {
-      if (!role) res = { ok: false, err: "pin" };
+      if (!role && req.path !== "week/current") res = { ok: false, err: "pin" };
       else { const cur = db[req.path]; if (cur && !req.force && (cur.at || 0) > (req.seen || 0) + 1) res = { ok: false, err: "conflict", at: cur.at }; else { db[req.path] = req.data; res = { ok: true }; } }
     } else if (req.action === "import") {
       if (role !== "owner") res = { ok: false, err: "pin" };
@@ -55,10 +55,10 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbxZGwRlC15igGQqo2cn73d
     role: () => LS.get("frl_role"),
     name: () => LS.get("frl_name"),
     async login() {
-      const pin = prompt("Nhập mã Lab (chỉ cần nhập 1 lần trên máy này):");
+      const pin = prompt("Nhập mã để sửa Lịch tuần quan trọng / Lịch tuần đầy đủ (chỉ cần nhập 1 lần trên máy này).\nLịch làm việc của Lab thì ai cũng sửa được, không cần mã.");
       if (!pin) return;
       let r; try { r = await call({ action: "check", pin: pin.trim() }); } catch (e) { alert("Không kết nối được máy chủ: " + e.message); return; }
-      if (!r.ok) { alert("Mã Lab không đúng."); return; }
+      if (!r.ok) { alert("Mã không đúng."); return; }
       const nm = prompt("Tên của bạn (để hiện “cập nhật bởi …”, có thể bỏ trống):", LS.get("frl_name")) || "";
       LS.set("frl_pin", pin.trim()); LS.set("frl_role", r.role); LS.set("frl_name", nm.trim());
       location.reload();
@@ -101,7 +101,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbxZGwRlC15igGQqo2cn73d
         async set(obj, opt) {
           const r = await call({ action: "set", path, data: obj, pin: window.AUTH.pin(), seen: (opt && opt.seen) || 0, force: true });
           if (!r.ok) {
-            if (r.err === "pin") { LS.set("frl_pin", ""); alert("Mã Lab đã đổi hoặc không đúng — hãy nhập lại mã."); }
+            if (r.err === "pin") { LS.set("frl_pin", ""); alert(path === "week/current" ? "Không lưu được — thử lại." : "Cần mã để sửa lịch tuần (hoặc mã đã đổi) — bấm 🔑 để nhập mã."); }
             throw new Error(r.err || "write");
           }
           cache[path] = obj;
@@ -142,7 +142,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbxZGwRlC15igGQqo2cn73d
   }
   document.addEventListener("DOMContentLoaded", () => {
     const b = document.getElementById("pinbtn"), n = document.getElementById("newwk");
-    if (window.AUTH.ok()) { b.textContent = "🔓 " + (window.AUTH.name() || "Đang có quyền sửa") + " · Thoát"; b.onclick = window.AUTH.logout; }
+    if (window.AUTH.ok()) { b.textContent = "🔓 " + (window.AUTH.name() || "Đang có quyền sửa lịch tuần") + " · Thoát"; b.onclick = window.AUTH.logout; }
     else b.onclick = window.AUTH.login;
     if (window.AUTH.role() === "owner") { n.hidden = false; n.onclick = newWeekDialog; }
     if (MOCK) document.title = "[MOCK] " + document.title;
