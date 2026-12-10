@@ -169,7 +169,7 @@ body #edit{display:inline-block!important}
 
 <script src="backend.js"></script>
 <script>
-window.VER="v49";
+window.VER="v50";
 window.LAST={};
 window.SAFE={
  async save(db,path,payload){
@@ -351,7 +351,7 @@ document.querySelectorAll(".ev-view").forEach(async V=>{
         tm.appendChild(t);
         if(editing){const sel=mk("select","csel");Object.entries(CAT).forEach(([k,v])=>{const o=mk("option",null,v[1]||"(không nhãn)");o.value=k;sel.appendChild(o)});
           sel.value=it.k||"";sel.onchange=()=>{it.k=sel.value;save();render()};
-          const x=mk("button","xb","✕");x.onclick=()=>{E.items.splice(E.items.indexOf(it),1);save();render()};
+          const x=mk("button","xb","✕");x.onclick=()=>{if(V.id=="full"){const N=REG.nckh;if(N&&N.E){const m=N.E.items.filter(e=>bestFor(e)===it);if(m.length){m.forEach(e=>N.E.items.splice(N.E.items.indexOf(e),1));N.render();N.save()}}}E.items.splice(E.items.indexOf(it),1);save();render()};
           const lb=mk("label","nwl"),cb=mk("input");cb.type="checkbox";cb.checked=!!it.nw;cb.onchange=()=>{it.nw=cb.checked?(new Date().getDay()?"T"+(new Date().getDay()+1):"CN"):false;save();render()};lb.append(cb," Mới");
           const w=mk("span","tw");w.append(lb,sel,x);tm.appendChild(w)}
         else{const w=mk("span","tw");if(it.nw)w.appendChild(mk("span","tag nwb",(typeof it.nw=="string"?(it.ch?"ĐỔI GIỜ ":"MỚI THÊM ")+it.nw:(it.ch?"ĐỔI GIỜ":"MỚI"))));if(CAT[it.k||""][1])w.appendChild(mk("span","tag "+CAT[it.k][0],CAT[it.k][1]));if(w.childNodes.length)tm.appendChild(w)}
